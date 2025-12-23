@@ -1,0 +1,75 @@
+-- ESPModule
+local ESPModule = {}
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+local toggled = false
+local connections = {}
+
+-- Bật ESP
+function ESPModule.TurnOn()
+	if toggled then return end
+	toggled = true
+
+	for _, plr in pairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer then
+			local function onChar(char)
+				local head = char:WaitForChild("Head")
+				local humanoid = char:FindFirstChild("Humanoid")
+				if head and humanoid and not head:FindFirstChild("ESP") then
+					local gui = Instance.new("BillboardGui", head)
+					gui.Name = "ESP"
+					gui.Adornee = head
+					gui.Size = UDim2.new(0,150,0,50)
+					gui.AlwaysOnTop = true
+
+					local nameLabel = Instance.new("TextLabel", gui)
+					nameLabel.Size = UDim2.new(1,0,0.5,0)
+					nameLabel.BackgroundTransparency = 1
+					nameLabel.Text = plr.Name
+
+					table.insert(connections, RunService.RenderStepped:Connect(function()
+						if not head.Parent then return end
+						nameLabel.Text = plr.Name.." | "..math.floor((LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") and (LocalPlayer.Character.HumanoidRootPart.Position - head.Position).Magnitude) or 0).."m"
+					end))
+				end
+			end
+
+			if plr.Character then
+				onChar(plr.Character)
+			end
+			plr.CharacterAdded:Connect(onChar)
+		end
+	end
+end
+
+-- Tắt ESP
+function ESPModule.TurnOff()
+	toggled = false
+	for _, conn in pairs(connections) do
+		conn:Disconnect()
+	end
+	connections = {}
+
+	for _, plr in pairs(Players:GetPlayers()) do
+		if plr.Character and plr.Character:FindFirstChild("Head") then
+			local head = plr.Character.Head
+			if head:FindFirstChild("ESP") then
+				head.ESP:Destroy()
+			end
+		end
+	end
+end
+
+-- Toggle ESP
+function ESPModule.Toggle()
+	if toggled then
+		ESPModule.TurnOff()
+	else
+		ESPModule.TurnOn()
+	end
+end
+
+return ESPModule
